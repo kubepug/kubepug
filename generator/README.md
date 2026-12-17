@@ -11,19 +11,35 @@ The idea is that this json can be consumed either by a status page, or by Kubepu
 the whole swagger.json file
 
 ## Running
-On a working directory (and after building the generator):
 
-```
-GOPATH=$(pwd) go get k8s.io/api
-GOPATH=$(pwd) generator -i k8s.io/api/./... > results.json
+From the checkout root, build the generator and run it in a fresh Go module.
+Set `VERSION` to select the Kubernetes API release. It defaults to `latest`.
+
+```sh
+work=$(mktemp -d)
+go build -o "$work/generator" ./generator
+mkdir "$work/data"
+(
+  cd "$work/data" &&
+  go mod init generator &&
+  go get "k8s.io/api/...@${VERSION:-latest}" &&
+  "$work/generator" k8s.io/api/...
+) > results.json
 ```
 
 ## Generating your own data
-The Dockerfile on this directory can be used to generate your own data:
 
-```
+To generate your own data with Docker, run these commands from the `generator/` directory.
+
+```sh
 docker build -t generator .
 docker run generator > data.json
+```
+
+To select a specific Kubernetes API release, set `VERSION` when running the image.
+
+```sh
+docker run --rm -e VERSION=v0.32.3 generator > data.json
 ```
 
 The generated data can then be passed to Kubepug via argument:

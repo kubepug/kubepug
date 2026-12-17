@@ -1,22 +1,16 @@
-FROM cgr.dev/chainguard/go:latest as build
+FROM cgr.dev/chainguard/go:latest AS build
 
 WORKDIR /work
-COPY main.go /work
-RUN go mod init generator; go mod tidy; go build -o generator .
+COPY main.go ./
+COPY deprecations/ ./deprecations/
+RUN go mod init github.com/kubepug/kubepug/generator && go mod tidy && go build -o /work/generator .
 
 FROM cgr.dev/chainguard/go:latest
 
-COPY --from=build /work/generator /generator
-COPY <<EOF build.sh
-#!/bin/sh
-mkdir -p /data/apis 
-cd /data/
-go mod init generator
-cd /data/apis
-GOPATH=\$(pwd) go get k8s.io/api@\${VERSION}
-GOPATH=\$(pwd) /generator -i k8s.io/api/./...
-EOF
+COPY --from=build /work/generator /usr/local/bin/generator
+COPY build.sh /build.sh
 
+WORKDIR /data
+RUN go mod init generator
 ENV VERSION=latest
-ENV GOPATH=/work
 ENTRYPOINT ["/bin/sh", "/build.sh"]
